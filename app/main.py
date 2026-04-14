@@ -55,7 +55,25 @@ def main():
                 }
                 }
             }
-            }]
+            },
+            {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute a shell command",
+                "parameters": {
+                "type": "object",
+                "required": ["command"],
+                "properties": {
+                    "command": {
+                    "type": "string",
+                    "description": "The command to execute"
+                    }
+                }
+                }
+            }
+            }
+            ]
    
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
@@ -118,6 +136,10 @@ def main():
                 content = json.loads(function_args).get("content")
                 with open(file_path, "w") as f:
                     f.write(content)
+            elif function_name == "Bash":
+                command = json.loads(function_args).get("command")
+                result = subprocess.run(command, shell=True, capture_output=True, text=True)
+                content = result.stdout
             tool_result = {
                 "role": "tool",
                 "tool_call_id": tool_call.id,
