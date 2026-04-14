@@ -35,11 +35,7 @@ def main():
                 }
             }
             }]
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=tools,
-    )
+   
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
@@ -60,19 +56,50 @@ def main():
     #         print(content)
     # else:
     #     print(chat.choices[0].message.content)
-
+    messages=[{"role": "user", "content": args.p}]
     while True:
-        if chat.choices[0].message.tool_calls:
-            for tool_call in chat.choices[0].message.tool_calls:
-                function_name = tool_call.function.name
-                function_args = tool_call.function.arguments
-                if function_name == "Read":
-                    file_path = json.loads(function_args).get("file_path")
-                    with open(file_path, "r") as f:
-                        content = f.read()
+        chat = client.chat.completions.create(
+        model="anthropic/claude-haiku-4.5",
+        messages=messages,
+        tools=tools,)
+
+
+        message = chat.choices[0].message
+
+        assistant_message =  {
+            "role": "assistant",
+            "content": message.content,
+        }
+        if message.tool_calls:
+            assistant_message["tool_calls"] = [
+                {
+                    "id": tool_call.id,
+                    "type": "function",
+                    "function": {
+                        "name": tool_call.function.name,
+                        "arguments": tool_call.function.arguments,
+                    },
+                }
+                for tool_call in message.tool_calls
+            ]
+            messages.append(assistant_message)
+
         else:
-            print(chat.choices[0].message.content)
+            print(message.content)
             break
+        for tool_call in message.tool_calls:
+            function_name = tool_call.function.name
+            function_args = tool_call.function.arguments
+            if function_name == "Read":
+                file_path = json.loads(function_args).get("file_path")
+                with open(file_path, "r") as f:
+                    content = f.read()
+                tool_result = {
+                    "role": "tool",
+                    "tool_call_id": tool_call.id,
+                    "content": content,
+                }
+                messages.append(tool_result)
 
 if __name__ == "__main__":
     main()
