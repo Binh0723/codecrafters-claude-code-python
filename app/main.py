@@ -61,6 +61,18 @@ def main():
     else:
         print(chat.choices[0].message.content)
 
+    while True:
+        if chat.choices[0].message.tool_calls:
+            for tool_call in chat.choices[0].message.tool_calls:
+                function_name = tool_call.function.name
+                function_args = tool_call.function.arguments
+                if function_name == "Read":
+                    file_path = json.loads(function_args).get("file_path")
+                    with open(file_path, "r") as f:
+                        content = f.read()
+        else:
+            print(chat.choices[0].message.content)
+            break
 
 if __name__ == "__main__":
     main()
