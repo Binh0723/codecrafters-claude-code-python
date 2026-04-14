@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 
 from openai import OpenAI
@@ -139,7 +140,7 @@ def main():
             elif function_name == "Bash":
                 command = json.loads(function_args).get("command")
                 result = subprocess.run(command, shell=True, capture_output=True, text=True)
-                content = result.stdout
+                content = result.stdout if result.returncode == 0 else result.stderr
             tool_result = {
                 "role": "tool",
                 "tool_call_id": tool_call.id,
