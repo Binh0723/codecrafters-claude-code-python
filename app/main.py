@@ -34,6 +34,27 @@ def main():
                 "required": ["file_path"]
                 }
             }
+            },
+            {
+            "type": "function",
+            "function": {
+                "name": "Write",
+                "description": "Write content to a file",
+                "parameters": {
+                "type": "object",
+                "required": ["file_path", "content"],
+                "properties": {
+                    "file_path": {
+                    "type": "string",
+                    "description": "The path of the file to write to"
+                    },
+                    "content": {
+                    "type": "string",
+                    "description": "The content to write to the file"
+                    }
+                }
+                }
+            }
             }]
    
 
@@ -87,16 +108,22 @@ def main():
         for tool_call in message.tool_calls:
             function_name = tool_call.function.name
             function_args = tool_call.function.arguments
+            content = None
             if function_name == "Read":
                 file_path = json.loads(function_args).get("file_path")
                 with open(file_path, "r") as f:
                     content = f.read()
-                tool_result = {
-                    "role": "tool",
-                    "tool_call_id": tool_call.id,
-                    "content": content,
-                }
-                messages.append(tool_result)
+            elif function_name == "Write":
+                file_path = json.loads(function_args).get("file_path")
+                content = json.loads(function_args).get("content")
+                with open(file_path, "w") as f:
+                    f.write(content)
+            tool_result = {
+                "role": "tool",
+                "tool_call_id": tool_call.id,
+                "content": content,
+            }
+            messages.append(tool_result)
 
 if __name__ == "__main__":
     main()
