@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import sys
 
@@ -47,7 +48,18 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+
+    if chat.choices[0].message.tool_calls:
+        function_name = chat.choices[0].message.tool_calls[0].function.name
+        function_args = chat.choices[0].message.tool_calls[0].function.arguments
+
+        if function_name == "Read":
+            file_path = json.loads(function_args).get("file_path")
+            with open(file_path, "r") as f:
+                content = f.read()
+            print(content)
+    else:
+        print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
